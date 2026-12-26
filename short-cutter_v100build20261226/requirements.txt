@@ -1,0 +1,15 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+python-multipart>=0.0.9
+faster-whisper>=1.1
+nvidia-cublas-cu12; sys_platform == "win32"
+nvidia-cudnn-cu12; sys_platform == "win32"
+# <5: в OpenCV 5 убран cv2.CascadeClassifier, нужный для активного кропа по лицу
+opencv-python-headless>=4.10,<5
+numpy>=1.26
+scikit-learn>=1.5
+joblib>=1.4
+pytest>=8.0
+httpx>=0.27
+# нативное окно (WebView2); на Windows ставит pythonnet/clr_loader
+pywebview>=5.0; sys_platform == "win32"
