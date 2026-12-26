@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shorts Cutter — автонарезка и оценка виральности</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%238b5cf6'/><path d='M38 28 72 50 38 72Z' fill='white'/></svg>">
+  <link rel="stylesheet" href="/static/styles.css?v=12">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">▶</div>
+      <div>
+        <h1>Shorts Cutter</h1>
+        <p>автонарезка · оценка виральности · ручной ревью · загрузка вручную</p>
+      </div>
+    </div>
+    <div id="headerChips" class="header-chips"></div>
+  </header>
+
+  <div id="jobBanner" class="job-banner"></div>
+
+  <main class="container">
+    <nav id="mainTabs" class="main-tabs" role="tablist" aria-label="Разделы">
+      <button type="button" class="main-tab active" role="tab" data-section="review" aria-selected="true">Ревью <span class="cnt"></span></button>
+      <button type="button" class="main-tab" role="tab" data-section="sources" aria-selected="false">Источники <span class="cnt"></span></button>
+      <button type="button" class="main-tab" role="tab" data-section="train" aria-selected="false">Обучение</button>
+      <button type="button" class="main-tab" role="tab" data-section="settings" aria-selected="false">Настройки</button>
+      <button type="button" class="main-tab" role="tab" data-section="help" aria-selected="false">Справка</button>
+    </nav>
+
+    <section class="section-panel" data-section-panel="review">
+      <section id="statsRow" class="stats-row"></section>
+
+      <section class="review">
+        <div class="review-head">
+          <h2>Очередь ревью <small id="reviewHint"></small></h2>
+          <div class="controls">
+            <input id="searchInput" type="text" placeholder="Поиск по заголовку, тексту, источнику…" autocomplete="off">
+            <select id="sortSelect" title="Сортировка">
+              <option value="score">Сначала высокий балл</option>
+              <option value="score_asc">Сначала низкий балл</option>
+              <option value="duration">Сначала длинные</option>
+              <option value="new">Сначала новые</option>
+            </select>
+            <button id="refreshBtn" class="btn small ghost" type="button" title="Обновить данные">Обновить</button>
+          </div>
+        </div>
+        <div id="tabs" class="tabs"></div>
+        <div id="candidates" class="candidates"></div>
+      </section>
+    </section>
+
+    <section class="section-panel" data-section-panel="sources" hidden>
+      <section class="hero">
+        <div class="upload-card">
+          <div id="dropzone" class="dropzone" title="Выбрать файл">
+            <div class="dz-title">Перетащите видео сюда или нажмите, чтобы выбрать</div>
+            <div class="dz-sub">mp4 · mov · mkv · webm · mp3-подобные дорожки не нужны — нужно видео</div>
+            <input id="fileInput" type="file" accept="video/*,.mp4,.mov,.mkv,.webm,.m4v" hidden>
+          </div>
+          <div class="clip-options">
+            <label class="clip-opt">
+              <span class="field-label">Нарезка</span>
+              <select id="clipMode" title="Как нарезать видео на клипы">
+                <option value="auto">Авто — лучшие клипы</option>
+                <option value="count">Определённое количество клипов</option>
+                <option value="full">Всё видео целиком — без пропусков</option>
+              </select>
+            </label>
+            <label class="clip-opt clip-count" id="clipCountWrap" hidden>
+              <span class="field-label">Сколько клипов</span>
+              <input id="clipCount" type="number" min="1" max="100" step="1" value="5" inputmode="numeric" title="Количество клипов (от 1 до 100)">
+            </label>
+            <div id="clipModeHint" class="clip-mode-hint"></div>
+          </div>
+          <div class="path-add">
+            <input id="pathInput" type="text" placeholder="C:\Videos\podcast.mp4 — путь к файлу на этом компьютере" autocomplete="off">
+            <button id="addPathBtn" class="btn cyan" type="button">Добавить путь</button>
+          </div>
+          <div class="upload-hint">Видео обрабатывается локально. Выбранный режим нарезки действует для загрузки файла, перетаскивания и добавления по пути. При запуске проверяется наличие ffmpeg и Whisper: если чего-то не хватает, появится окно с предложением скачать. Загрузка на YouTube выполняется вручную из папки экспорта — API YouTube не используется.</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3>Источники <span id="sourcesHint"></span></h3>
+        <div id="sourcesList"></div>
+      </section>
+    </section>
+
+    <section class="section-panel" data-section-panel="train" hidden>
+      <section class="panel">
+        <h3>Обучение на факте <span>ранкер виральности</span></h3>
+        <div id="rankerPanel"></div>
+      </section>
+    </section>
+
+    <section class="section-panel" data-section-panel="settings" hidden>
+      <section class="panel">
+        <h3>Настройки <span>применяются к новым задачам</span></h3>
+        <form id="settingsForm" class="settings-form" autocomplete="off">
+          <label class="clip-opt">
+            <span class="field-label">Модель Whisper</span>
+            <select id="setWhisperModel" name="whisper_model" title="Точность и скорость распознавания речи"></select>
+          </label>
+          <label class="clip-opt">
+            <span class="field-label">Устройство обработки</span>
+            <select id="setWhisperDevice" name="whisper_device" title="Где выполнять распознавание речи"></select>
+          </label>
+          <label class="clip-opt settings-wide">
+            <span class="field-label">Папка экспорта — куда сохранять готовые клипы</span>
+            <input id="setExportDir" name="export_dir" type="text" autocomplete="off" spellcheck="false" placeholder="Например, D:\Shorts\exports">
+          </label>
+          <label class="clip-opt">
+            <span class="field-label">Режим производительности</span>
+            <select id="setPerformanceMode" name="performance_mode" title="Насколько активно использовать ресурсы компьютера"></select>
+          </label>
+          <div id="settingsHint" class="settings-hint"></div>
+          <div class="settings-actions">
+            <button type="submit" class="btn cyan" id="saveSettingsBtn">Сохранить настройки</button>
+            <button type="button" class="btn ghost" id="resetSettingsBtn" title="Вернуть значения по умолчанию и сохранить">Сбросить по умолчанию</button>
+            <span class="hint" id="settingsSaveHint"></span>
+          </div>
+        </form>
+      </section>
+      <section class="panel settings-notes">
+        <h3>Что меняется</h3>
+        <ul>
+          <li><b>Модель Whisper.</b> Чем больше модель, тем точнее транскрипт и субтитры, но тем медленнее анализ. Если выбранная модель ещё не скачана, после сохранения откроется окно загрузки зависимостей.</li>
+          <li><b>Устройство обработки.</b> «Авто» использует CUDA при наличии видеокарты NVIDIA и откатывается на CPU; «Только CPU» — если GPU занят или недоступен.</li>
+          <li><b>Папка экспорта.</b> Можно указать любую папку на диске, в том числе на другом диске. Уже экспортированные клипы остаются там, где были созданы; новые рендеры и повторный экспорт сохраняются в новую папку.</li>
+          <li><b>Режим производительности.</b> «Фоновый» снижает приоритет ffmpeg и ограничивает число потоков CPU, чтобы работать незаметно; «Максимальный» отдаёт обработке все ядра и обычный приоритет. Настройка действует на запущенные и новые задачи.</li>
+        </ul>
+      </section>
+    </section>
+
+    <section class="section-panel" data-section-panel="help" hidden>
+      <section class="help-block">
+        <h2>Из длинного видео — вертикальные Shorts с оценкой потенциала</h2>
+        <p>Программа сама находит фрагменты, считает балл виральности по рубрике (хук, интрига, эмоции, динамика) и рендерит видео 9:16 с субтитрами. Вы решаете, что публиковать, загружаете файлы на YouTube вручную и вносите статистику — на ней обучается ранкер.</p>
+        <ol class="hero-steps">
+          <li><span class="step-num">1</span><span><b>Проверка зависимостей</b> — при запуске программа проверяет ffmpeg и Whisper (faster-whisper + модель); если чего-то нет, предложит скачать недостающее в фоне. Состояние видно в плашке «ffmpeg + Whisper» вверху.</span></li>
+          <li><span class="step-num">2</span><span><b>Загрузите источник</b> — локальный файл или путь на этом ПК. Перед загрузкой выберите нарезку: авто (лучшие клипы), определённое количество клипов или всё видео целиком без пропусков.</span></li>
+          <li><span class="step-num">3</span><span><b>Whisper + скоринг</b> — транскрипт, кандидаты, факторы и объяснения.</span></li>
+          <li><span class="step-num">4</span><span><b>Ревью</b> — посмотрите превью, одобрите или отклоните, поправьте заголовок и при необходимости отредактируйте субтитры (текст и время фраз).</span></li>
+          <li><span class="step-num">5</span><span><b>Экспорт → YouTube вручную → статистика</b> — через 72 часа внесите цифры и обучите ранкер.</span></li>
+        </ol>
+      </section>
+    </section>
+  </main>
+
+  <footer>
+    Локальное приложение: данные и база — в <code id="dataDir"></code>, готовые клипы — в <code id="exportDir"></code>.
+    Ничего не отправляется в сеть, кроме опционального LLM-скорера (если задан <code>LLM_API_KEY</code>). Статистику публикаций вносите вручную в одном чекпоинте (например, 72 часа) — так ранкер учится на сопоставимых данных.
+  </footer>
+
+  <div id="modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 id="modalTitle"></h3>
+      <p id="modalText"></p>
+      <label class="modal-check" id="modalCheckWrap" hidden>
+        <input type="checkbox" id="modalCheckInput">
+        <span id="modalCheckLabel"></span>
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" id="modalCancel">Отмена</button>
+        <button type="button" class="btn danger" id="modalOk">Удалить</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="depsModal" class="modal-backdrop" hidden>
+    <div class="modal-card deps-card" role="dialog" aria-modal="true" aria-labelledby="depsTitle">
+      <h3 id="depsTitle">Не хватает компонентов для работы</h3>
+      <p id="depsText"></p>
+      <div id="depsList" class="deps-list"></div>
+      <div id="depsNote" class="deps-note" hidden></div>
+      <div class="modal-actions deps-actions">
+        <button type="button" class="btn ghost" id="depsRecheck" title="Проверить наличие ffmpeg и Whisper ещё раз">Проверить снова</button>
+        <div class="deps-actions-right">
+          <button type="button" class="btn ghost" id="depsLater">Позже</button>
+          <button type="button" class="btn cyan" id="depsInstall">Скачать выбранное</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="subsModal" class="modal-backdrop" hidden>
+    <div class="modal-card subs-card" role="dialog" aria-modal="true" aria-labelledby="subsTitle">
+      <h3 id="subsTitle">Редактирование субтитров</h3>
+      <p id="subsInfo" class="subs-info"></p>
+      <div class="subs-table-head">
+        <span>Начало, с</span>
+        <span>Конец, с</span>
+        <span>Текст субтитра</span>
+        <span></span>
+      </div>
+      <div id="subsRows" class="subs-rows"></div>
+      <div id="subsError" class="subs-error" hidden></div>
+      <div class="subs-toolbar">
+        <button type="button" class="btn ghost small" id="subsAdd">+ Добавить фразу</button>
+        <button type="button" class="btn ghost small" id="subsResetAuto" title="Вернуть субтитры, автоматически собранные из распознанной речи">Сбросить к авто</button>
+        <span class="hint" id="subsHint">Время — в секундах от начала клипа. Регистр не важен: в видео фразы выводятся заглавными.</span>
+      </div>
+      <div class="modal-actions subs-actions">
+        <button type="button" class="btn ghost" id="subsCancel">Отмена</button>
+        <button type="button" class="btn cyan" id="subsSave">Сохранить субтитры</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="/static/app.js?v=11"></script>
+</body>
+</html>
